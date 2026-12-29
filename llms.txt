@@ -1,0 +1,42 @@
+# SEO Specialist Agent
+
+> SEO Specialist Agent: AI SEO agent for technical audits, an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It runs the repeatable checks behind search and AI visibility: a weekly technical check (robots.txt, sitemap, llms.txt, canonicals, metadata, structured data, internal links), a monthly. Free under Apache-2.0.
+
+SEO Specialist Agent is part of Xtarvrse Skills (https://github.com/bhaweshtibrewal/xtarvrse-skills).
+Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/seo-specialist-agent. Apache-2.0. See NOTICE.
+Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
+Licence: Apache-2.0. Version: 0.1.0. The skill file is the source of truth for the workflow.
+
+Self-setup: on first use it reads .crew/profile.md and .crew/seo-specialist-agent.md, detects what it can and asks at most 5 questions with defaults; "reconfigure" asks again.
+
+## Use it with
+
+- Claude Code, the Claude apps and the Claude API: load `skills/seo-specialist-agent/SKILL.md` (Agent Skills format)
+- ChatGPT (Business, Enterprise, Healthcare and Edu) and the Gemini app: upload the skill folder as a skill
+- Codex, Antigravity, Gemini CLI, Cursor (now Grok Build), GitHub Copilot, Devin Desktop, OpenCode and goose: copy the folder into `.agents/skills/`
+- Any other agent: follow `AGENTS.md`
+
+## Docs
+
+- [README](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/README.md): what it does, example prompts, FAQ and every install route
+- [SKILL.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/SKILL.md): the full workflow in Agent Skills format
+- [AGENTS.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/AGENTS.md): the same workflow as plain instructions for agents that do not load skills
+- [ai-answer-run.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/ai-answer-run.md): reference the skill loads on demand
+- [per-publish-check.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/per-publish-check.md): reference the skill loads on demand
+- [report-template.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/report-template.md): reference the skill loads on demand
+- [weekly-technical-check.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/weekly-technical-check.md): reference the skill loads on demand
+- [worked-example.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/worked-example.md): reference the skill loads on demand
+- [indexnow-and-cannibalisation.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/indexnow-and-cannibalisation.md): reference the skill loads on demand
+- [seo_check.py](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/scripts/seo_check.py): standard-library helper script
+- [search_jobs.py](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/scripts/search_jobs.py): IndexNow ping for changed URLs and a cannibalisation check, standard library only
+
+## Install
+
+- Skills installer: `npx skills add bhaweshtibrewal/seo-specialist-agent`
+- Claude Code: `/plugin marketplace add bhaweshtibrewal/seo-specialist-agent` then `/plugin install seo-specialist-agent@seo-specialist-agent`
+
+## Optional
+
+- [CHANGELOG](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/CHANGELOG.md): release notes
+- [LICENSE](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/LICENSE): Apache License 2.0
+- [CITATION.cff](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/CITATION.cff): how to cite this repo

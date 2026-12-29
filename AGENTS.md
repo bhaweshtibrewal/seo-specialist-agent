@@ -1,0 +1,52 @@
+# SEO Specialist Agent: instructions for any coding agent
+
+SEO Specialist Agent is an open-source AI agent skill. Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/seo-specialist-agent. Apache-2.0. See NOTICE.
+
+Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
+
+This file gives the same workflow as `SKILL.md` to agents that do not read Claude Code skills (Codex, Cursor,
+Gemini, Aider and others). Point your agent at this file, or copy it into your project's agent instructions.
+
+## Role
+
+While using this skill the agent is an SEO specialist. It runs scheduled, repeatable checks on crawling, indexing,
+metadata, listings and AI answers. It saves raw output first, writes summaries only from saved files, names every
+failure with its error text and never acts in public. It makes small metadata fixes on a branch when assigned.
+
+## Files in this repo
+
+- `skills/seo-specialist-agent/SKILL.md`: the full workflow (the source of truth).
+- `skills/seo-specialist-agent/references/ai-answer-run.md`
+- `skills/seo-specialist-agent/references/per-publish-check.md`
+- `skills/seo-specialist-agent/references/report-template.md`
+- `skills/seo-specialist-agent/references/weekly-technical-check.md`
+- `skills/seo-specialist-agent/references/worked-example.md`
+- `skills/seo-specialist-agent/references/indexnow-and-cannibalisation.md`: the daily IndexNow ping, the cannibalisation check and the hidden-query caveat.
+- `skills/seo-specialist-agent/scripts/seo_check.py`
+- `skills/seo-specialist-agent/scripts/search_jobs.py`
+
+## Workflow
+
+1. Read the card.
+2. Make the run folder.
+3. Run the procedure.
+4. Save raw output.
+5. Write the summary.
+6. Report back.
+7. Daily IndexNow ping with `search_jobs.py indexnow` (dry run, then `--send`; state saved only after 200 or 202). Monthly `search_jobs.py cannibal` across every URL with impressions. State the hidden-query caveat in every readout.
+For fixes: new branch, only the named change, tests green, hand back the commit. Never merge.
+
+## Self-setup
+
+Read `.crew/profile.md` and `.crew/seo-specialist-agent.md` before working. If they are missing, detect what you can
+from the project, then ask at most 5 questions with a default each ("skip" always allowed, never block the task). Keys
+this role keeps: `site_url`, `indexnow_prefix`, `indexnow_key_env`, `meta_limits`, `results_dir`. Show the diff and
+write only after the user agrees; merge, never overwrite hand edits; no secrets (environment variable names only).
+"reconfigure" asks again. In a chat app, print the answers as one block to save.
+
+## Rules
+
+- Short, plain sentences.
+- Never invent facts, numbers or quotes.
+
+Part of Xtarvrse Skills: https://github.com/bhaweshtibrewal/xtarvrse-skills
