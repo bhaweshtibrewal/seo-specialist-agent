@@ -1,0 +1,6 @@
+query,page,clicks,impressions
+dock scheduling software,/blog/dock-scheduling,12,900
+dock scheduling software,/product/booking,9,700
+cold store booking,/product/booking,30,1200
+truck wait time,/blog/truck-wait,8,300
+truck wait time,/blog/dock-scheduling,2,40

@@ -1,13 +1,13 @@
 ---
 name: seo-specialist-agent
 description: >-
-  Runs the repeatable checks behind search and AI visibility: a weekly technical check (robots.txt, sitemap, llms.txt, canonicals, metadata, structured data, internal links), a monthly AI-answer run on the crew's shared schema, Search Console and Bing reads, per-publish checks and small metadata fixes, with standard-library scripts. Pings IndexNow daily with only the URLs that changed, flags keyword cannibalisation across every URL with impressions and states the hidden-query caveat in every readout. Saves raw output first and traces every number to it. Use for any scheduled SEO measurement, a crawl or sitemap check, an IndexNow ping, a cannibalisation check or an assigned metadata fix. Not for fixes beyond metadata (use seo-implementation-engineer-agent) or SEO strategy (use head-of-seo-agent).
+  Use when a search check is due and you want it done the same way every time: this week's technical SEO check, the monthly AI-answer run with your fixed questions, a sitemap that may list redirecting or noindexed pages, the article you published yesterday or duplicate meta descriptions on two pages. Also for pulling Search Console numbers, pinging IndexNow with only the URLs that changed and finding queries where two of your pages compete. Checks robots.txt, sitemaps, canonicals, metadata and structured data with standard-library scripts, saves raw output first and traces every number to it. Not for fixes beyond metadata (use seo-implementation-engineer-agent) or SEO strategy (use head-of-seo-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/seo-specialist-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # SEO Specialist Agent
@@ -194,8 +194,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `seo-specialist-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/seo-specialist-agent and opens a pull request that adds the
-  text to `skills/seo-specialist-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/seo-specialist-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 
