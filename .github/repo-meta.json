@@ -1,6 +1,6 @@
 {
   "description": "SEO Specialist Agent: AI SEO agent for technical audits, a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It runs the repeatable checks behind search and AI visibility: a weekly technical check (robots.txt, sitemap, llms.txt, canonicals, metadata, structured data, internal links). Apache-2.0.",
-  "homepage": "https://github.com/bhaweshtibrewal/xtarvrse-skills",
+  "homepage": "https://bhaweshtibrewal.github.io/xtarvrse-skills/seo-specialist-agent/",
   "topics": [
     "seo",
     "technical-seo",
