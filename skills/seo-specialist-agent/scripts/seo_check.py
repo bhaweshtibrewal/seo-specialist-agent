@@ -3,7 +3,8 @@
 
   seo_check.py site https://www.example.com [--out raw] [--max 50] [--timeout 15]
       robots.txt, every sitemap (sitemap index files included), then per URL: the redirect chain, final status,
-      title, meta description, canonical, noindex (meta robots and X-Robots-Tag) and hreflang. Flags non-200
+      title, meta description, canonical, noindex (meta robots and X-Robots-Tag) and hreflang. Flags pages that
+      robots.txt blocks for Google or Bing ("Disallow: /" blocks the whole site), non-200
       pages, chains of more than one hop, missing or foreign canonicals, noindex, missing titles or descriptions
       and duplicate titles or descriptions. Saves raw files to --out. Exit 1 when there are findings.
   seo_check.py frontmatter content/ [--title-max 70] [--seo-title-max 60] [--desc-min 61] [--desc-max 170]
@@ -11,6 +12,7 @@
       body that contains --- is safe. Exit 1 when any file is out of range.
 
 It sends an honest user agent and never pretends to be a search engine crawler. A 403 or 429 is "challenged".
+Exit 2 when nothing was checked: a missing path, no front matter, no page URL.
 """
 import argparse
 import pathlib
@@ -25,6 +27,16 @@ from html.parser import HTMLParser
 UA = "seo-check/1.0 (+https://github.com/bhaweshtibrewal/seo-specialist-agent)"
 
 
+class Stop(Exception):
+    """Nothing could be checked: exit 2 and one line that says why."""
+
+
+def read_text(path):
+    """UTF-8 with or without a byte order mark (Excel writes one), or UTF-16 with one."""
+    raw = pathlib.Path(path).read_bytes()
+    return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k):
         return None
@@ -33,15 +45,22 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_NoRedirect)
 
 
+def _headers(items):
+    """Lower-case names. A header sent twice keeps both values, because a second X-Robots-Tag can hold the noindex."""
+    out = {}
+    for k, v in items.items() if items else ():
+        out[k.lower()] = f"{out[k.lower()]}, {v}" if k.lower() in out else v
+    return out
+
+
 def fetch(url, timeout=15):
     """One request, no redirect following. Returns (status, headers, body). Network errors: (None, {}, reason)."""
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
         with _OPENER.open(req, timeout=timeout) as r:
-            return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read(2_000_000).decode("utf-8", "replace")
+            return r.status, _headers(r.headers), r.read(2_000_000).decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
-        hdrs = {k.lower(): v for k, v in (e.headers or {}).items()}
-        return e.code, hdrs, ""
+        return e.code, _headers(e.headers), ""
     except Exception as e:  # noqa: BLE001 - the reason is the evidence
         return None, {}, f"{type(e).__name__}: {e}"
 
@@ -66,18 +85,20 @@ class HeadParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.title, self._in_title, self.description, self.robots, self.canonical = "", False, None, "", None
-        self.hreflang = []
+        self.hreflang, self._svg = [], 0
 
     def handle_starttag(self, tag, attrs):
         a = {k.lower(): (v or "") for k, v in attrs}
-        if tag == "title":
-            self._in_title = True
+        if tag == "svg":
+            self._svg += 1
+        elif tag == "title":
+            self._in_title = not self._svg and not self.title.strip()  # an icon can have a title of its own
         elif tag == "meta":
             name = a.get("name", "").lower()
             if name == "description" and self.description is None:
                 self.description = a.get("content", "").strip()
-            elif name == "robots":
-                self.robots += " " + a.get("content", "").lower()
+            elif name in ("robots", "googlebot", "bingbot"):
+                self.robots += "," + a.get("content", "").lower()
         elif tag == "link":
             rel = a.get("rel", "").lower().split()
             if "canonical" in rel and self.canonical is None:
@@ -88,6 +109,8 @@ class HeadParser(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "title":
             self._in_title = False
+        elif tag == "svg":
+            self._svg = max(0, self._svg - 1)
 
     def handle_data(self, data):
         if self._in_title:
@@ -103,19 +126,56 @@ def parse_head(html):
 
 def parse_sitemap(xml_text):
     """Return (kind, locs): kind is 'index' for a sitemap index, 'urlset' otherwise."""
-    root = ET.fromstring(xml_text.strip().encode("utf-8"))
+    root = ET.fromstring(xml_text.strip().lstrip("\ufeff").encode("utf-8"))
     kind = "index" if root.tag.lower().endswith("sitemapindex") else "urlset"
-    locs = [el.text.strip() for el in root.iter() if el.tag.lower().endswith("loc") and el.text]
+    locs = [el.text.strip() for entry in root for el in entry if el.tag.lower().endswith("loc") and el.text and el.text.strip()]
     return kind, locs
 
 
 def robots_sitemaps(robots_text):
-    return [ln.split(":", 1)[1].strip() for ln in robots_text.splitlines() if ln.lower().startswith("sitemap:")]
+    lines = [ln.strip().lstrip("\ufeff") for ln in robots_text.splitlines()]
+    return [ln.split(":", 1)[1].split("#")[0].strip() for ln in lines if re.match(r"sitemap\s*:", ln, re.I)]
+
+
+CRAWLERS = ("googlebot", "bingbot")
+
+
+def robots_rules(robots_text, agent):
+    """[(allowed, path pattern)] for one crawler: its own groups, or the groups for * when it has none."""
+    groups, names, open_group = {}, [], False
+    for line in robots_text.lstrip("\ufeff").splitlines():
+        key, sep, value = line.split("#", 1)[0].partition(":")
+        key, value = key.strip().lower(), value.strip()
+        if not sep:
+            continue
+        if key == "user-agent":
+            names = names + [value.lower()] if open_group else [value.lower()]
+            open_group = True
+            groups.setdefault(value.lower(), [])
+        elif key in ("allow", "disallow"):
+            open_group = False
+            for name in names:
+                if value:
+                    groups[name].append((key == "allow", value))
+    return groups[agent] if agent in groups else groups.get("*", [])
+
+
+def blocked_by(rules, url):
+    """The Disallow line that blocks this URL, or None. The longest rule wins and Allow wins a tie, as Google and Bing do."""
+    p = urllib.parse.urlsplit(url)
+    path = urllib.parse.unquote((p.path or "/") + (f"?{p.query}" if p.query else ""))
+    best = None
+    for allowed, pattern in rules:
+        rx = re.escape(urllib.parse.unquote(pattern)).replace(r"\*", ".*")
+        if re.match(rx[:-2] + r"\Z" if rx.endswith(r"\$") else rx, path):
+            if best is None or (len(pattern), allowed) > (len(best[1]), best[0]):
+                best = (allowed, pattern)
+    return best[1] if best and not best[0] else None
 
 
 def _norm(u):
     p = urllib.parse.urlsplit(u)
-    return f"{p.scheme}://{p.netloc.lower()}{p.path.rstrip('/') or '/'}"
+    return f"{p.scheme}://{p.netloc.lower()}{p.path.rstrip('/') or '/'}{'?' + p.query if p.query else ''}"
 
 
 def run_site(base, fetcher, out=None, max_urls=50):
@@ -129,6 +189,10 @@ def run_site(base, fetcher, out=None, max_urls=50):
         (raw / "robots.txt").write_text(robots or "", encoding="utf-8")
     if s != 200:
         findings.append(f"robots.txt: status {s}")
+    rules = {c: robots_rules(robots or "", c) if s == 200 else [] for c in CRAWLERS}
+    closed = [c for c in CRAWLERS if blocked_by(rules[c], base + "/")]
+    for c in closed:
+        findings.append(f"robots.txt: blocks the home page for {c} (Disallow: {blocked_by(rules[c], base + '/')})")
     maps = robots_sitemaps(robots or "") if s == 200 else []
     if s == 200 and not maps:
         findings.append("robots.txt: no Sitemap line")
@@ -150,15 +214,25 @@ def run_site(base, fetcher, out=None, max_urls=50):
             findings.append(f"sitemap {sm}: not valid XML ({e})")
             continue
         (queue if kind == "index" else urls).extend(locs)
+    if queue:
+        findings.append(f"sitemaps: {len(queue)} not read, the limit is 50")
     titles, descs = {}, {}
     for u in urls[:max_urls]:
         hops, status, headers, body = chain(u, fetcher)
         head = parse_head(body) if status == 200 else parse_head("")
-        noindex = "noindex" in head.robots or "noindex" in headers.get("x-robots-tag", "").lower()
+        tags = re.split(r"[\s,:]+", f"{head.robots},{headers.get('x-robots-tag', '')}".lower())
+        noindex = "noindex" in tags or "none" in tags
         final = hops[-1][1]
         rows.append([u, str(status), " > ".join(f"{h[0]} {h[1]}" for h in hops[:-1]), head.title,
                      head.description or "", head.canonical or "", "noindex" if noindex else "",
                      ",".join(h for h, _ in head.hreflang)])
+        shut = {}
+        for c in CRAWLERS:
+            line = blocked_by(rules[c], u)
+            if line:
+                shut.setdefault(line, []).append(c)
+        for line, who in shut.items():
+            findings.append(f"{u}: blocked by robots.txt for {' and '.join(who)} (Disallow: {line})")
         if status in (403, 429):
             findings.append(f"{u}: challenged ({status})")
             continue
@@ -199,28 +273,60 @@ def front_matter(text):
     m = re.match(r"\A---\s*\n(.*?)\n---\s*(\n|\Z)", text, re.S)
     out = {}
     if m:
-        for line in m.group(1).splitlines():
+        for line in _join_lines(m.group(1)):
             k, sep, v = line.partition(":")
             if sep and not line.startswith((" ", "\t")):
                 out[k.strip()] = v.strip().strip("'\"")
     return out
 
 
-def run_frontmatter(root, title_max=70, seo_title_max=60, desc_min=61, desc_max=170):
-    bad = []
-    for p in sorted(pathlib.Path(root).rglob("*.md*")):
-        fm = front_matter(p.read_text(encoding="utf-8", errors="replace"))
-        if not fm:
+def _join_lines(text):
+    """A value that goes on over indented lines (also after > or |) becomes one line, so its real length counts."""
+    out = []
+    for line in text.splitlines():
+        if line.startswith((" ", "\t")) and out and out[-1].partition(":")[2].strip():
+            key, _, value = out[-1].partition(":")
+            value = value.strip()
+            out[-1] = f"{key}: {line.strip()}" if re.fullmatch(r"[>|][+-]?\d?", value) else f"{key}: {value} {line.strip()}"
+        else:
+            out.append(line)
+    return out
+
+
+def run_frontmatter(root, title_max=70, seo_title_max=60, desc_min=61, desc_max=170, skipped=None):
+    """Files out of range. Files without front matter go to skipped. Stops when no file could be checked."""
+    root, bad, read = pathlib.Path(root), [], 0
+    if not root.exists():
+        raise Stop(f"{root} does not exist")
+    for p in sorted(root.rglob("*.md*")) if root.is_dir() else [root]:
+        if not p.is_file():
             continue
+        fm = front_matter(read_text(p).replace("\r\n", "\n"))
+        if not fm:
+            if skipped is not None:
+                skipped.append(str(p))
+            continue
+        read += 1
         t, s, d = fm.get("title", ""), fm.get("seoTitle", ""), fm.get("description", "")
         flags = [f for f, b in [(f"title>{title_max}", len(t) > title_max), (f"seoTitle>{seo_title_max}", len(s) > seo_title_max),
                                 (f"desc<{desc_min}", len(d) < desc_min), (f"desc>{desc_max}", len(d) > desc_max)] if b]
         if flags:
             bad.append((str(p), len(t), len(s), len(d), " ".join(flags)))
+    if not read:
+        raise Stop(f"no Markdown file with front matter (a first block between --- lines) in {root}")
+    print(f"seo_check: front matter of {read} file(s) read", file=sys.stderr)
     return bad
 
 
 def main(argv=None):
+    try:
+        return run(argv)
+    except (Stop, OSError, UnicodeError) as e:
+        print(f"seo_check: nothing was checked: {e}")
+        return 2
+
+
+def run(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("site")
@@ -240,10 +346,17 @@ def main(argv=None):
         for line in r["findings"]:
             print(line)
         print(f"sitemap URLs: {r['sitemap_urls']} | checked: {r['checked']} | findings: {len(r['findings'])} | raw: {a.out}/")
+        if r["sitemap_urls"] > r["checked"]:
+            print(f"NOT CHECKED: {r['sitemap_urls'] - r['checked']} more URLs in the sitemaps. Raise --max to read them")
+        if not r["checked"]:
+            raise Stop("no page URL in any sitemap")
         return 1 if r["findings"] else 0
-    bad = run_frontmatter(a.root, a.title_max, a.seo_title_max, a.desc_min, a.desc_max)
+    skipped = []
+    bad = run_frontmatter(a.root, a.title_max, a.seo_title_max, a.desc_min, a.desc_max, skipped)
     for row in bad:
         print("\t".join(map(str, row)))
+    if skipped:
+        print(f"NOT CHECKED: {len(skipped)} file(s) without front matter: {', '.join(skipped[:5])}")
     print(f"{len(bad)} file(s) out of range")
     return 1 if bad else 0
 

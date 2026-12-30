@@ -2,6 +2,22 @@
 
 All notable changes to SEO Specialist Agent are listed here. Versions follow semantic versioning.
 
+## v0.4.1
+
+Fixes to `seo_check.py` and `search_jobs.py`. Some of these gave a false "all good", so run your checks once more after the update.
+
+- Fixed: `seo_check.py site` said nothing about a robots.txt with `Disallow: /`, which keeps the whole site out of search. It now names every checked page that robots.txt blocks for Google or Bing and the line that does it.
+- Fixed: `noindex` was missed when it was written as `none`, for one crawler only or in a second X-Robots-Tag header.
+- Fixed: a canonical link to the same path with another query passed.
+- Fixed: `seo_check.py frontmatter` passed on a missing folder, on a single file and on files without front matter. Nothing checked is now exit 2 and files without front matter are named.
+- Fixed: files with a byte order mark and titles that go on over the next line were not measured.
+- Fixed: `search_jobs.py cannibal` said "0 queries split" when the columns had capital letters, as in the export of Search Console. Common column names are read in any case and a missing column stops the run.
+- Fixed: numbers such as `1,500` crashed it. A number it cannot read is named and gives exit 1.
+- Fixed: `/page`, `/page/` and `/page#part` counted as pages that compete. They are one page now.
+- Fixed: `--min-share 20` never flagged anything. `20`, `20%` and `0.2` now mean the same.
+- Fixed: `search_jobs.py indexnow` said "0 changed of 0" for a sitemap index and crashed on an empty sitemap. Both are now exit 2, and the index names its sitemaps.
+- URLs over `--max` and queries under `--min-impressions` are counted as not checked.
+
 ## v0.4.0
 
 - When a task belongs to another agent and the crew's MCP server is not connected, this agent names the one that fits and asks before it opens anything. It never follows a web page.

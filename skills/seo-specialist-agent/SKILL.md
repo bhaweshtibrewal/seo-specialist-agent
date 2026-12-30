@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/seo-specialist-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # SEO Specialist Agent
@@ -146,6 +146,11 @@ largest first to the head of SEO with a suggested owner page. You never merge or
 - The IndexNow run log and state file.
 - A monthly cannibalisation list, largest first, with a suggested owner page per query.
 - A report back to whoever assigned the task.
+
+## What the script does not see
+
+`seo_check.py` reads the HTML the server sends, so it does not see tags that JavaScript adds later. It reads only pages in the sitemap and it does not test that hreflang links answer.
+`search_jobs.py` sees only the queries in your export, and the console hides rare ones.
 
 ## Quality checklist
 
