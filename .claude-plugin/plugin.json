@@ -1,7 +1,7 @@
 {
   "name": "seo-specialist-agent",
   "description": "Use when a search check is due and you want it done the same way every time: this week's technical SEO check, the monthly AI-answer run with your fixed questions, a sitemap that may list redirecting or noindexed pages, the article you published yesterday or duplicate meta descriptions on two pages. Also for pulling Search Console numbers, pinging IndexNow with only the URLs that changed and finding queries where two of your pages compete. Checks robots.txt, sitemaps, canonicals, metadata and structured data with standard-library scripts, saves raw output first and traces every number to it. Not for fixes beyond metadata (use seo-implementation-engineer-agent) or SEO strategy (use head-of-seo-agent).",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
