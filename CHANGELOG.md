@@ -2,6 +2,12 @@
 
 All notable changes to SEO Specialist Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+- The page has a new title: "SEO Specialist: your weekly SEO, down to the one page that matters". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## v0.5.1
 
 - Fixed: `seo_check.py site` opened every address that a site named in robots.txt, a sitemap or a redirect. A hostile site could make it read a file on your computer or a server in your network and save the content in `--out`. **It now opens only the host you name, with or without `www.`, and nothing in a private network.** Anything else is a finding with the address. If your sitemap is on another host, that is a new line in your report.
