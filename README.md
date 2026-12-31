@@ -19,24 +19,9 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 </div>
 
-**SEO Specialist Agent** is a free, open-source AI agent skill. It runs repeatable SEO checks: weekly technical check, monthly fixed-question AI-answer run on a shared schema, console reads, per-publish checks and small metadata fixes. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
+**SEO Specialist Agent** is a free, open-source AI agent skill. It does the weekly search work of a small site: what broke since last week and the one page worth an hour with its new title. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
-
-**One page a week, and the right one.** Export your queries from Search Console:
-
-```text
-$ python3 next_page.py Queries.csv --pages pages.tsv --brand harborline
-1. https://www.harborline.example/product/scheduling (a guess: it shares scheduling): about 74 clicks missed in this period
-   title now: Scheduling made simple | Harborline
-   TITLE    'dock scheduling software': 1600 times seen at position 5.2, 14 clicks. Your others: 5.5%, this one 0.9%
-            not in the title: dock, software
-```
-
-Shortened, from the invented export in `examples/`. It compares you with your own other results at the same height and not with a chart
-from the internet. What chance explains is left out. Exports of the German, French, Spanish, Italian, Portuguese and Dutch console
-work too. The agent then writes the new title and description. The other half of the week is `seo_check.py site --previous`: only
-what is new, fixed or still open since last time. A page it could not read is never called fixed.
 
 <h3>Descriptions that are too short</h3>
 
@@ -56,12 +41,23 @@ Each finding is listed with its page, and the raw files are saved so every numbe
 
 **What it won't do:** fixes beyond metadata (use the [SEO Implementation Engineer Agent](https://github.com/bhaweshtibrewal/seo-implementation-engineer-agent)) or SEO strategy (use the [Head of SEO Agent](https://github.com/bhaweshtibrewal/head-of-seo-agent)).
 
-**What the script does not see:** `seo_check.py` reads the HTML the server sends, so it does not see tags that JavaScript adds later. It reads only pages in the sitemap and on the host you name, with or without `www.`, and it does not test that hreflang links answer.
-`next_page.py` does not see what else stands on the results page, and it guesses the page when the export names none.
-`search_jobs.py` sees only the queries in your export, and the console hides rare ones.
-
 <details>
 <summary><b>Everything it does, in full</b></summary>
+
+**One page a week, and the right one.** Export your queries from Search Console:
+
+```text
+$ python3 next_page.py Queries.csv --pages pages.tsv --brand harborline
+1. https://www.harborline.example/product/scheduling (a guess: it shares scheduling): about 74 clicks missed in this period
+   title now: Scheduling made simple | Harborline
+   TITLE    'dock scheduling software': 1600 times seen at position 5.2, 14 clicks. Your others: 5.5%, this one 0.9%
+            not in the title: dock, software
+```
+
+Shortened, from the invented export in `examples/`. It compares you with your own other results at the same height and not with a chart
+from the internet. What chance explains is left out. Exports of the German, French, Spanish, Italian, Portuguese and Dutch console
+work too. The agent then writes the new title and description. The other half of the week is `seo_check.py site --previous`: only
+what is new, fixed or still open since last time. A page it could not read is never called fixed.
 
 1. **The one page.** Queries that are seen and not clicked, or stand on page two, with the sum behind it.
 2. **The new title.** Old and new side by side, with the words people typed.
@@ -72,6 +68,10 @@ Each finding is listed with its page, and the raw files are saved so every numbe
 7. **IndexNow.** Only addresses that changed, and only when you say send.
 
 It writes titles, texts, a branch if you want one and a log. Nothing goes live without your yes.
+
+**What the script does not see:** `seo_check.py` reads the HTML the server sends, so it does not see tags that JavaScript adds later. It reads only pages in the sitemap and on the host you name, with or without `www.`, and it does not test that hreflang links answer.
+`next_page.py` does not see what else stands on the results page, and it guesses the page when the export names none.
+`search_jobs.py` sees only the queries in your export, and the console hides rare ones.
 
 </details>
 
@@ -210,7 +210,7 @@ Helper scripts run only where the agent can run code. The Gemini app and the Cla
 
 ### What is SEO Specialist Agent?
 
-SEO Specialist Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It runs repeatable SEO checks: weekly technical check, monthly fixed-question AI-answer run on a shared schema, console reads, per-publish checks and small metadata fixes.
+SEO Specialist Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It does the weekly search work of a small site: what broke since last week and the one page worth an hour with its new title.
 
 ### Is SEO Specialist Agent a Claude skill?
 
