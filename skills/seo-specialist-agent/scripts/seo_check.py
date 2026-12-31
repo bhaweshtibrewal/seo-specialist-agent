@@ -13,14 +13,20 @@
       lengths of title, seoTitle and description in Markdown front matter. Only the first block counts, so a
       body that contains --- is safe. Exit 1 when any file is out of range.
 
+It opens only the address you name, with or without www. A sitemap, page or redirect on another host or in a private
+network is a finding, not opened. --out must be a new or empty folder, so no earlier run is lost.
 It sends an honest user agent and never pretends to be a search engine crawler. A 403 or 429 is "challenged".
 Exit 2 when nothing was checked: a missing path, no front matter, no page URL.
 """
 import argparse
+import datetime
+import http.client
+import ipaddress
 import pathlib
 import re
+import socket
 import sys
-import urllib.error
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -39,12 +45,86 @@ def read_text(path):
     return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):
-        return None
+class Refused(ValueError):
+    """An address this script does not open or an answer it does not read."""
 
 
-_OPENER = urllib.request.build_opener(_NoRedirect)
+def _host(url):
+    """(host without www., port). Refuses what is no plain http or https address."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not re.fullmatch(r"[\w.:\[\]-]+", parts.netloc) or re.search(r"[\x00-\x20\x7f\\]", url):
+        raise Refused(f"not opened, no plain http or https address: {url[:200]!r}")
+    name = (parts.hostname or "").rstrip(".").removeprefix("www.")
+    return (name if name.isascii() else name.encode("idna").decode()), parts.port or (443 if parts.scheme == "https" else 80)
+
+
+def _public(address, *rest):
+    """Connect to a name, but only when every address behind it is public. It connects to the address it has checked."""
+    found = [i[4][0] for i in socket.getaddrinfo(*address, type=socket.SOCK_STREAM)]
+    for ip in found:
+        ip = ipaddress.ip_address(ip.split("%")[0])
+        if not (getattr(ip, "ipv4_mapped", None) or ip).is_global:
+            raise Refused(f"not opened, {address[0]} leads into a private network")
+    for n, ip in enumerate(found, 1):
+        try:
+            return socket.create_connection((ip, address[1]), *rest)
+        except OSError:
+            if n == len(found):
+                raise
+
+
+class _Door(urllib.request.HTTPSHandler):
+    local = False
+
+    def _go(self, kind, req, **more):
+        def made(host, **kw):
+            conn = kind(host, **kw)
+            if not self.local and req.host == urllib.parse.urlsplit(req.full_url).netloc:  # through a proxy the proxy looks up the name
+                conn._create_connection = _public
+            return conn
+        return self.do_open(made, req, **more)
+
+    def http_open(self, req):
+        return self._go(http.client.HTTPConnection, req)
+
+    def https_open(self, req):
+        return self._go(http.client.HTTPSConnection, req, context=self._context)
+
+    http_request = urllib.request.HTTPSHandler.https_request
+
+
+def safe_get(url, named, agent, timeout=20, limit=50_000_000, hops=5):
+    """(status, headers, body) of an address that a page, a robots.txt or a sitemap gave us. Only http and https and only the host the user
+    named, with or without www., checked again after each redirect. Nothing in a private network, unless the user typed localhost
+    or a number himself. At most limit bytes and 2 minutes. hops=0 gives a redirect back instead of following it."""
+    home, port = _host(named)
+    door, opener, end = _Door(), urllib.request.OpenerDirector(), time.monotonic() + 120
+    door.local = home == "localhost" or home.replace(".", "").isdigit() or ":" in home
+    opener.add_handler(urllib.request.ProxyHandler())
+    opener.add_handler(door)
+    for _ in range(hops + 1):
+        host, at = _host(url)
+        if host != home or at not in ((port,) if door.local else (port, 80, 443)):
+            raise Refused(f"not opened, it is on another host than {home}: {url[:200]!r}")
+        with opener.open(urllib.request.Request(url, headers={"User-Agent": agent}), timeout=timeout) as r:
+            if hops and r.status in (301, 302, 303, 307, 308) and r.headers.get("location"):
+                url = urllib.parse.urljoin(url, r.headers["location"])
+                continue
+            parts, size = [], 0
+            while chunk := r.read1(65536):
+                parts.append(chunk)
+                size += len(chunk)
+                if size > limit or time.monotonic() > end:
+                    raise Refused(f"not read, larger than {limit // 1_000_000} MB" if size > limit else "not read, it took longer than 2 minutes")
+            if r.length:
+                raise Refused("not read, the answer broke off")
+            return r.status, r.headers, b"".join(parts)
+    raise Refused("not opened, too many redirects")
+
+
+def clean(text):
+    """Text from a page as one line without hidden characters or terminal codes, so it cannot write lines of its own."""
+    return "".join(c for c in " ".join((text or "").split()) if c.isprintable())
 
 
 def _headers(items):
@@ -55,14 +135,14 @@ def _headers(items):
     return out
 
 
-def fetch(url, timeout=15):
-    """One request, no redirect following. Returns (status, headers, body). Network errors: (None, {}, reason)."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+def fetch(url, timeout=15, named=None):
+    """One request, no redirect following. Returns (status, headers, body). Network errors: (None, {}, reason).
+    An address that is not opened: ("not opened", {}, reason)."""
     try:
-        with _OPENER.open(req, timeout=timeout) as r:
-            return r.status, _headers(r.headers), r.read(2_000_000).decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        return e.code, _headers(e.headers), ""
+        status, headers, raw = safe_get(url, named or url, UA, timeout, hops=0)
+        return status, _headers(headers), raw.decode("utf-8", "replace") if status == 200 else ""
+    except Refused as e:
+        return "not opened", {}, str(e)
     except Exception as e:  # noqa: BLE001 - the reason is the evidence
         return None, {}, f"{type(e).__name__}: {e}"
 
@@ -74,8 +154,8 @@ def chain(url, fetcher, max_hops=10):
         status, headers, body = fetcher(u)
         hops.append((status, u))
         loc = headers.get("location")
-        if status and 300 <= status < 400 and loc:
-            u = urllib.parse.urljoin(u, loc)
+        if isinstance(status, int) and 300 <= status < 400 and loc:
+            u = urllib.parse.urljoin(u, clean(loc))
             continue
         return hops, status, headers, body
     return hops, "loop", {}, ""
@@ -122,7 +202,8 @@ class HeadParser(HTMLParser):
 def parse_head(html):
     p = HeadParser()
     p.feed(html or "")
-    p.title = " ".join(p.title.split())
+    p.title, p.description, p.canonical = clean(p.title), p.description and clean(p.description), p.canonical and clean(p.canonical)
+    p.hreflang = [(clean(a), clean(b)) for a, b in p.hreflang]
     return p
 
 
@@ -130,13 +211,13 @@ def parse_sitemap(xml_text):
     """Return (kind, locs): kind is 'index' for a sitemap index, 'urlset' otherwise."""
     root = ET.fromstring(xml_text.strip().lstrip("\ufeff").encode("utf-8"))
     kind = "index" if root.tag.lower().endswith("sitemapindex") else "urlset"
-    locs = [el.text.strip() for entry in root for el in entry if el.tag.lower().endswith("loc") and el.text and el.text.strip()]
+    locs = [clean(el.text) for entry in root for el in entry if el.tag.lower().endswith("loc") and el.text and el.text.strip()]
     return kind, locs
 
 
 def robots_sitemaps(robots_text):
     lines = [ln.strip().lstrip("\ufeff") for ln in robots_text.splitlines()]
-    return [ln.split(":", 1)[1].split("#")[0].strip() for ln in lines if re.match(r"sitemap\s*:", ln, re.I)]
+    return [clean(ln.split(":", 1)[1].split("#")[0]) for ln in lines if re.match(r"sitemap\s*:", ln, re.I)]
 
 
 CRAWLERS = ("googlebot", "bingbot")
@@ -144,16 +225,18 @@ CRAWLERS = ("googlebot", "bingbot")
 
 def robots_rules(robots_text, agent):
     """[(allowed, path pattern)] for one crawler: its own groups, or the groups for * when it has none."""
-    groups, names, open_group = {}, [], False
+    groups, names, open_group = {}, set(), False
     for line in robots_text.lstrip("\ufeff").splitlines():
         key, sep, value = line.split("#", 1)[0].partition(":")
         key, value = key.strip().lower(), value.strip()
         if not sep:
             continue
         if key == "user-agent":
-            names = names + [value.lower()] if open_group else [value.lower()]
+            names = names if open_group else set()
             open_group = True
-            groups.setdefault(value.lower(), [])
+            if value.lower() in (agent, "*"):
+                names.add(value.lower())
+                groups.setdefault(value.lower(), [])
         elif key in ("allow", "disallow"):
             open_group = False
             for name in names:
@@ -162,14 +245,30 @@ def robots_rules(robots_text, agent):
     return groups[agent] if agent in groups else groups.get("*", [])
 
 
+def fits(pattern, path):
+    """A robots.txt pattern: * is any text, $ at the end is the end. Piece by piece, so no pattern can make it slow."""
+    end = pattern.endswith("$")
+    first, *rest = pattern[:len(pattern) - end].split("*")
+    if not path.startswith(first):
+        return False
+    at = len(first)
+    if not rest:
+        return not end or at == len(path)
+    for piece in rest[:-1]:
+        at = path.find(piece, at)
+        if at < 0:
+            return False
+        at += len(piece)
+    return len(path) - len(rest[-1]) >= at and path.endswith(rest[-1]) if end else path.find(rest[-1], at) >= 0
+
+
 def blocked_by(rules, url):
     """The Disallow line that blocks this URL, or None. The longest rule wins and Allow wins a tie, as Google and Bing do."""
     p = urllib.parse.urlsplit(url)
     path = urllib.parse.unquote((p.path or "/") + (f"?{p.query}" if p.query else ""))
     best = None
     for allowed, pattern in rules:
-        rx = re.escape(urllib.parse.unquote(pattern)).replace(r"\*", ".*")
-        if re.match(rx[:-2] + r"\Z" if rx.endswith(r"\$") else rx, path):
+        if fits(urllib.parse.unquote(pattern), path):
             if best is None or (len(pattern), allowed) > (len(best[1]), best[0]):
                 best = (allowed, pattern)
     return best[1] if best and not best[0] else None
@@ -180,17 +279,24 @@ def _norm(u):
     return f"{p.scheme}://{p.netloc.lower()}{p.path.rstrip('/') or '/'}{'?' + p.query if p.query else ''}"
 
 
+def _state(status, reason):
+    return reason if status == "not opened" else f"status {status}"
+
+
 def run_site(base, fetcher, out=None, max_urls=50):
     base = base.rstrip("/")
     raw = pathlib.Path(out) if out else None
     if raw:
         raw.mkdir(parents=True, exist_ok=True)
+        if any(not p.name.startswith(".") for p in raw.iterdir()):
+            raise Stop(f"{out} is not empty and nothing in it is written over. Give this run its own folder: --out checks/{datetime.date.today()}/raw")
     findings, rows = [], []
     s, _, robots = fetcher(base + "/robots.txt")
+    why, robots = _state(s, robots), (robots or "")[:2_000_000] if s == 200 else ""
     if raw:
         (raw / "robots.txt").write_text(robots or "", encoding="utf-8")
     if s != 200:
-        findings.append(f"robots.txt: status {s}")
+        findings.append(f"robots.txt: {why}")
     rules = {c: robots_rules(robots or "", c) if s == 200 else [] for c in CRAWLERS}
     closed = [c for c in CRAWLERS if blocked_by(rules[c], base + "/")]
     for c in closed:
@@ -206,9 +312,9 @@ def run_site(base, fetcher, out=None, max_urls=50):
         seen.add(sm)
         st, _, body = fetcher(sm)
         if raw:
-            (raw / f"sitemap-{len(seen):02d}.xml").write_text(body or "", encoding="utf-8")
+            (raw / f"sitemap-{len(seen):02d}.xml").write_text(body if st == 200 else "", encoding="utf-8")
         if st != 200:
-            findings.append(f"sitemap {sm}: status {st}")
+            findings.append(f"sitemap {sm}: {_state(st, body)}")
             continue
         try:
             kind, locs = parse_sitemap(body)
@@ -221,7 +327,7 @@ def run_site(base, fetcher, out=None, max_urls=50):
     titles, descs = {}, {}
     for u in urls[:max_urls]:
         hops, status, headers, body = chain(u, fetcher)
-        head = parse_head(body) if status == 200 else parse_head("")
+        head = parse_head(body[:2_000_000]) if status == 200 else parse_head("")
         tags = re.split(r"[\s,:]+", f"{head.robots},{headers.get('x-robots-tag', '')}".lower())
         noindex = "noindex" in tags or "none" in tags
         final = hops[-1][1]
@@ -239,7 +345,7 @@ def run_site(base, fetcher, out=None, max_urls=50):
             findings.append(f"{u}: challenged ({status})")
             continue
         if status != 200:
-            findings.append(f"{u}: status {status}")
+            findings.append(f"{u}: {_state(status, body)}")
             continue
         if len(hops) > 2:
             findings.append(f"{u}: redirect chain of {len(hops) - 1} hops")
@@ -252,7 +358,7 @@ def run_site(base, fetcher, out=None, max_urls=50):
         if not head.canonical:
             findings.append(f"{u}: no canonical")
         elif _norm(urllib.parse.urljoin(final, head.canonical)) != _norm(final):
-            findings.append(f"{u}: canonical points elsewhere ({head.canonical})")
+            findings.append(f"{u}: canonical points elsewhere ({head.canonical[:300]})")
         if noindex:
             findings.append(f"{u}: noindex")
         if head.title:
@@ -283,12 +389,15 @@ def compare(before, now):
     """before and now are (pages, findings). Lines to print: NEW, FIXED, NOT READ, STILL OPEN, TITLE, GONE."""
     (old_pages, old), (pages, new) = before, now
     out = [f"NEW         {f}" for f in new if f not in old]
+    no_robots = any(re.match(r"robots\.txt: (status|not )", f) for f in new)
     for f in old:
         if f in new:
             continue
         page = next((u for u in sorted(old_pages, key=len, reverse=True) if f.startswith(u + ":")), None)
         row = pages.get(page) if page else None
-        if page and page not in pages:
+        if no_robots and "robots.txt" in f:
+            out.append(f"NOT READ    {f} (robots.txt was not read this time)")
+        elif page and page not in pages:
             out.append(f"NOT READ    {f} (the page was not read this time)")
         elif row and row[1] != "200":
             out.append(f"NOT READ    {f} (the page answers {row[1]} now)")
@@ -307,10 +416,11 @@ def compare(before, now):
 
 def front_matter(text):
     """The first front matter block only, as a dict of simple key: value lines."""
-    m = re.match(r"\A---\s*\n(.*?)\n---\s*(\n|\Z)", text, re.S)
+    first = re.match(r"---[ \t]*\n", text)
+    last = first and re.compile(r"^---[ \t]*$", re.M).search(text, first.end())
     out = {}
-    if m:
-        for line in _join_lines(m.group(1)):
+    if last:
+        for line in _join_lines(text[first.end():last.start()]):
             k, sep, v = line.partition(":")
             if sep and not line.startswith((" ", "\t")):
                 out[k.strip()] = v.strip().strip("'\"")
@@ -385,7 +495,7 @@ def run(argv=None):
             if pathlib.Path(a.previous).resolve() == pathlib.Path(a.out).resolve():
                 raise Stop("--previous and --out are the same folder, so the earlier run would be lost")
             before = _table(a.previous)
-        r = run_site(a.base, lambda u: fetch(u, a.timeout), a.out, a.max)
+        r = run_site(a.base, lambda u: fetch(u, a.timeout, a.base), a.out, a.max)
         for line in compare(before, _table(a.out)) if before and r["checked"] else r["findings"]:
             print(line)
         print(f"sitemap URLs: {r['sitemap_urls']} | checked: {r['checked']} | findings: {len(r['findings'])} | raw: {a.out}/")

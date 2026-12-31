@@ -7,12 +7,14 @@ redirect chain, final status, title, meta description, canonical, noindex (meta 
 header) and hreflang. It flags duplicate titles and descriptions and saves raw files.
 
 ```bash
-python3 scripts/seo_check.py site https://www.example.com --out raw --max 50
-python3 scripts/seo_check.py site https://app.example.com --out raw-app --max 10
+python3 scripts/seo_check.py site https://www.example.com --out checks/2027-01-11/raw --max 50
+python3 scripts/seo_check.py site https://app.example.com --out checks/2027-01-11/raw-app --max 10
 ```
 
 From the second week on add `--previous <last run>/raw`. It prints NEW, FIXED, NOT READ and STILL OPEN. Give each run its own folder:
-the script refuses to write over the one it compares with.
+the script stops when the folder is not empty.
+
+It opens only the host you name, with or without `www.`. A sitemap or page on another host is a finding: check that host in its own run.
 
 Raw files: `robots.txt`, `sitemap-NN.xml`, `pages.tsv` (one row per URL) and `findings.txt`. Exit 1 means findings.
 

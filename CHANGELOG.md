@@ -2,6 +2,16 @@
 
 All notable changes to SEO Specialist Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+- Fixed: `seo_check.py site` opened every address that a site named in robots.txt, a sitemap or a redirect. A hostile site could make it read a file on your computer or a server in your network and save the content in `--out`. **It now opens only the host you name, with or without `www.`, and nothing in a private network.** Anything else is a finding with the address. If your sitemap is on another host, that is a new line in your report.
+- Fixed: `search_jobs.py indexnow` followed a redirect to any host and listed addresses of other hosts. Both are left out and counted now.
+- Changed: `--out` must be a new or empty folder. A second run without `--out` wrote over the first one. **Give each run its own folder, or the script stops.**
+- Fixed: when robots.txt could not be read, its old findings were printed as FIXED. They are NOT READ now.
+- Fixed: a robots.txt line with many stars, a long list of crawler names or Markdown with many blank lines could keep the script busy for minutes.
+- Fixed: a page could write false lines into the report and false rows into `pages.tsv`.
+- Fixed: a healthy sitemap above 2 MB was reported as broken. The limit is 50 MB, as in the sitemap standard.
+
 ## v0.5.0
 
 - New: `scripts/next_page.py` finds the one page worth an hour in a Search Console export: seen but not clicked, compared with your own other results at that position and beyond what chance explains. It names the searched words the title leaves out. Exports in seven languages. No network. Tests and an example included.
