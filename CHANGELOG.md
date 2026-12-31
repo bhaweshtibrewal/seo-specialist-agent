@@ -2,6 +2,13 @@
 
 All notable changes to SEO Specialist Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.0
+
+- New: `scripts/next_page.py` finds the one page worth an hour in a Search Console export: seen but not clicked, compared with your own other results at that position and beyond what chance explains. It names the searched words the title leaves out. Exports in seven languages. No network. Tests and an example included.
+- New: `seo_check.py site --previous` prints only what is new, fixed and still open since an earlier run. A page that was not read is never called fixed.
+- Changed: the agent writes and prepares the fix itself. Before, results went to a head of SEO and fixes to a third agent.
+- Changed: `SKILL.md` starts with a result and is shorter.
+
 ## v0.4.1
 
 Fixes to `seo_check.py` and `search_jobs.py`. Some of these gave a false "all good", so run your checks once more after the update.

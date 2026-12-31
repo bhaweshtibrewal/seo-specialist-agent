@@ -5,7 +5,7 @@ The point is comparability. Same questions, same wording, same engines, every mo
 ## One owner, one schema
 
 `ai-visibility-analyst-agent` owns the AI-answer method, the question set and the CSV schema for the whole crew. This
-skill runs it on schedule and reports to the head of SEO. Do not keep a second question set or a second column set.
+skill only runs it on schedule. Leave it out until search itself brings visitors. Do not keep a second question set or a second column set.
 
 With that repo installed, run its script:
 

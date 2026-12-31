@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Weekly technical SEO check and front matter lengths. Standard library only.
 
-  seo_check.py site https://www.example.com [--out raw] [--max 50] [--timeout 15]
+  seo_check.py site https://www.example.com [--out raw] [--max 50] [--timeout 15] [--previous last-run/raw]
       robots.txt, every sitemap (sitemap index files included), then per URL: the redirect chain, final status,
       title, meta description, canonical, noindex (meta robots and X-Robots-Tag) and hreflang. Flags pages that
       robots.txt blocks for Google or Bing ("Disallow: /" blocks the whole site), non-200
       pages, chains of more than one hop, missing or foreign canonicals, noindex, missing titles or descriptions
       and duplicate titles or descriptions. Saves raw files to --out. Exit 1 when there are findings.
+      With --previous it prints only what is new, what is fixed and what is still open since that run, plus titles that
+      changed and pages that left the sitemap. A page that was not read this time is never called fixed.
   seo_check.py frontmatter content/ [--title-max 70] [--seo-title-max 60] [--desc-min 61] [--desc-max 170]
       lengths of title, seoTitle and description in Markdown front matter. Only the first block counts, so a
       body that contains --- is safe. Exit 1 when any file is out of range.
@@ -268,6 +270,41 @@ def run_site(base, fetcher, out=None, max_urls=50):
     return {"sitemap_urls": len(urls), "checked": len(rows), "findings": findings}
 
 
+def _table(folder):
+    path = pathlib.Path(folder) / "pages.tsv"
+    if not path.is_file() or not (pathlib.Path(folder) / "findings.txt").is_file():
+        raise Stop(f"{folder} is not an earlier run: pages.tsv or findings.txt is missing")
+    rows = [ln.split("\t") for ln in read_text(path).split("\n")[1:] if ln.strip()]
+    old = [ln for ln in read_text(pathlib.Path(folder) / "findings.txt").splitlines() if ln.strip()]
+    return {r[0]: r for r in rows}, old
+
+
+def compare(before, now):
+    """before and now are (pages, findings). Lines to print: NEW, FIXED, NOT READ, STILL OPEN, TITLE, GONE."""
+    (old_pages, old), (pages, new) = before, now
+    out = [f"NEW         {f}" for f in new if f not in old]
+    for f in old:
+        if f in new:
+            continue
+        page = next((u for u in sorted(old_pages, key=len, reverse=True) if f.startswith(u + ":")), None)
+        row = pages.get(page) if page else None
+        if page and page not in pages:
+            out.append(f"NOT READ    {f} (the page was not read this time)")
+        elif row and row[1] != "200":
+            out.append(f"NOT READ    {f} (the page answers {row[1]} now)")
+        elif f.startswith("duplicate") and any(u not in pages or pages[u][1] != "200" for u in old_pages):
+            out.append(f"NOT READ    {f} (some pages were not read this time)")
+        else:
+            out.append(f"FIXED       {f}")
+    out += [f"STILL OPEN  {f}" for f in new if f in old]
+    for u, r in pages.items():
+        was = old_pages.get(u)
+        if was and was[3] != r[3] and was[1] == r[1] == "200":
+            out.append(f"TITLE       {u}: {was[3][:70]!r} is now {r[3][:70]!r}")
+    out += [f"GONE        {u} is no longer in the pages read" for u in old_pages if u not in pages]
+    return out
+
+
 def front_matter(text):
     """The first front matter block only, as a dict of simple key: value lines."""
     m = re.match(r"\A---\s*\n(.*?)\n---\s*(\n|\Z)", text, re.S)
@@ -334,6 +371,7 @@ def run(argv=None):
     s.add_argument("--out", default="raw")
     s.add_argument("--max", type=int, default=50)
     s.add_argument("--timeout", type=int, default=15)
+    s.add_argument("--previous")
     f = sub.add_parser("frontmatter")
     f.add_argument("root")
     f.add_argument("--title-max", type=int, default=70)
@@ -342,8 +380,13 @@ def run(argv=None):
     f.add_argument("--desc-max", type=int, default=170)
     a = ap.parse_args(argv)
     if a.cmd == "site":
+        before = None
+        if a.previous:
+            if pathlib.Path(a.previous).resolve() == pathlib.Path(a.out).resolve():
+                raise Stop("--previous and --out are the same folder, so the earlier run would be lost")
+            before = _table(a.previous)
         r = run_site(a.base, lambda u: fetch(u, a.timeout), a.out, a.max)
-        for line in r["findings"]:
+        for line in compare(before, _table(a.out)) if before and r["checked"] else r["findings"]:
             print(line)
         print(f"sitemap URLs: {r['sitemap_urls']} | checked: {r['checked']} | findings: {len(r['findings'])} | raw: {a.out}/")
         if r["sitemap_urls"] > r["checked"]:

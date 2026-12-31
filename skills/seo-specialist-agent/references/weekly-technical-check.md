@@ -11,6 +11,9 @@ python3 scripts/seo_check.py site https://www.example.com --out raw --max 50
 python3 scripts/seo_check.py site https://app.example.com --out raw-app --max 10
 ```
 
+From the second week on add `--previous <last run>/raw`. It prints NEW, FIXED, NOT READ and STILL OPEN. Give each run its own folder:
+the script refuses to write over the one it compares with.
+
 Raw files: `robots.txt`, `sitemap-NN.xml`, `pages.tsv` (one row per URL) and `findings.txt`. Exit 1 means findings.
 
 A 403 or 429 from bot protection is "challenged". The script writes it down as such. Do not retry with a crawler's

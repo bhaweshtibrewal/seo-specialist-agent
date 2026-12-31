@@ -1,6 +1,6 @@
 {
   "name": "seo-specialist-agent",
-  "description": "Use when a search check is due and you want it done the same way every time: this week's technical SEO check, the monthly AI-answer run with your fixed questions, a sitemap that may list redirecting or noindexed pages, the article you published yesterday or duplicate meta descriptions on two pages. Also for pulling Search Console numbers, pinging IndexNow with only the URLs that changed and finding queries where two of your pages compete. Checks robots.txt, sitemaps, canonicals, metadata and structured data with standard-library scripts, saves raw output first and traces every number to it. Not for fixes beyond metadata (use seo-implementation-engineer-agent) or SEO strategy (use head-of-seo-agent).",
+  "description": "Use for the weekly search work of a small site: a technical SEO check (sitemap, robots.txt, redirects, noindex, canonicals, duplicate titles), what changed since last week, a Search Console export nobody reads, a page that is seen but not clicked, two pages that compete for one search, the check of a new article, duplicate meta descriptions or an IndexNow ping. Picks the one page worth an hour: it compares each query with your own other results at the same position, shows about how many clicks are missed and which searched words the title leaves out, then writes the new title. Not for larger building work on templates or structured data (use seo-implementation-engineer-agent) or the plan for a whole year (use head-of-seo-agent).",
   "owner": {
     "name": "Bhawesh Tibrewal"
   },
@@ -8,7 +8,7 @@
     {
       "name": "seo-specialist-agent",
       "source": "./",
-      "description": "Use when a search check is due and you want it done the same way every time: this week's technical SEO check, the monthly AI-answer run with your fixed questions, a sitemap that may list redirecting or noindexed pages, the article you published yesterday or duplicate meta descriptions on two pages. Also for pulling Search Console numbers, pinging IndexNow with only the URLs that changed and finding queries where two of your pages compete. Checks robots.txt, sitemaps, canonicals, metadata and structured data with standard-library scripts, saves raw output first and traces every number to it. Not for fixes beyond metadata (use seo-implementation-engineer-agent) or SEO strategy (use head-of-seo-agent)."
+      "description": "Use for the weekly search work of a small site: a technical SEO check (sitemap, robots.txt, redirects, noindex, canonicals, duplicate titles), what changed since last week, a Search Console export nobody reads, a page that is seen but not clicked, two pages that compete for one search, the check of a new article, duplicate meta descriptions or an IndexNow ping. Picks the one page worth an hour: it compares each query with your own other results at the same position, shows about how many clicks are missed and which searched words the title leaves out, then writes the new title. Not for larger building work on templates or structured data (use seo-implementation-engineer-agent) or the plan for a whole year (use head-of-seo-agent)."
     }
   ]
 }

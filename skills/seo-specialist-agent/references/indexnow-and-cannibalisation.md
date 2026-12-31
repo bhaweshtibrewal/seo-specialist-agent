@@ -6,8 +6,8 @@ IndexNow lets a site tell the engines that share it which URLs just changed, ins
 
 Setup, once:
 
-1. The head of SEO approves the key and the host. The key file `https://<host>/<key>.txt` must serve the key as plain
-   text. That file change goes through the engineer, not you.
+1. Make a key (any 32 letters and digits). The key file `https://<host>/<key>.txt` must serve the key as plain
+   text. Put it in the public folder of the site.
 2. Pick the scope. Often only one section (for example `/blog/`) changes daily. Use `--prefix` for it.
 3. Pick where the job runs: a scheduled job on a machine that is on most mornings, or the site's own scheduler. Write
    down which one, so it never runs from two places and double-sends.
@@ -36,8 +36,8 @@ Two of your own pages competing for the same query split clicks and confuse the 
 1. Export the query-by-page report from the search console for a full period (28 days or more). Include every URL that
    earned any impressions, not just the pages you think matter.
 2. Run `python3 scripts/search_jobs.py cannibal --csv query-page.csv --min-share 0.2 --min-impressions 50`.
-3. For each flagged query, decide with the head of SEO which page should own it. The other page then links to the
-   owner, narrows its own topic or is merged into it with a 301. You only report. The fix goes through the head.
+3. For each flagged query, decide which page should own it. The other page then links to the
+   owner, narrows its own topic or is merged into it with a 301. Ask before a page is merged or redirected.
 4. Work the list largest first. The queries with the most impressions cost the most.
 
 Not every flag is a problem. A home page and a product page can both rank for the brand name. Mark those as

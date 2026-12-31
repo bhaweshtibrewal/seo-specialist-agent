@@ -5,9 +5,9 @@
 SEO Specialist Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/seo-specialist-agent. Apache-2.0. See NOTICE.
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
-Licence: Apache-2.0. Version: 0.4.1. The skill file is the source of truth for the workflow.
+Licence: Apache-2.0. Version: 0.5.0. The skill file is the source of truth for the workflow.
 
-Self-setup: on first use it reads .crew/profile.md and .crew/seo-specialist-agent.md, detects what it can and asks at most 5 questions with defaults; "reconfigure" asks again.
+Self-setup: on first use it reads .crew/profile.md and .crew/seo-specialist-agent.md, gives a first result, then asks at most 3 questions with defaults; "reconfigure" asks again.
 
 ## Use it with
 
@@ -21,14 +21,15 @@ Self-setup: on first use it reads .crew/profile.md and .crew/seo-specialist-agen
 - [README](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/README.md): what it does, example prompts, FAQ and every install route
 - [SKILL.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/SKILL.md): the full workflow in Agent Skills format
 - [AGENTS.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/AGENTS.md): the same workflow as plain instructions for agents that do not load skills
-- [ai-answer-run.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/ai-answer-run.md): reference the skill loads on demand
-- [per-publish-check.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/per-publish-check.md): reference the skill loads on demand
-- [report-template.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/report-template.md): reference the skill loads on demand
+- [next_page.py](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/scripts/next_page.py): script the skill runs
+- [seo_check.py](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/scripts/seo_check.py): script the skill runs
+- [search_jobs.py](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/scripts/search_jobs.py): script the skill runs
 - [weekly-technical-check.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/weekly-technical-check.md): reference the skill loads on demand
-- [worked-example.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/worked-example.md): reference the skill loads on demand
 - [indexnow-and-cannibalisation.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/indexnow-and-cannibalisation.md): reference the skill loads on demand
-- [seo_check.py](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/scripts/seo_check.py): standard-library helper script
-- [search_jobs.py](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/scripts/search_jobs.py): IndexNow ping for changed URLs and a cannibalisation check, standard library only
+- [per-publish-check.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/per-publish-check.md): reference the skill loads on demand
+- [ai-answer-run.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/ai-answer-run.md): reference the skill loads on demand
+- [report-template.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/report-template.md): reference the skill loads on demand
+- [worked-example.md](https://github.com/bhaweshtibrewal/seo-specialist-agent/blob/main/skills/seo-specialist-agent/references/worked-example.md): reference the skill loads on demand
 
 ## Install
 
