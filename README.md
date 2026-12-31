@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="SEO Specialist Agent: Weekly technical SEO checks and a monthly AI-answer run. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="SEO Specialist Agent: Find the one page worth an hour this week and get its new title. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # SEO Specialist Agent: AI SEO agent for technical audits
 
-<h3>Find the two of your pages competing for one search before they split your clicks.</h3>
+<h3>Find the one page worth an hour this week and get its new title.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
@@ -15,7 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of search_jobs.py: one search query where two pages each take about half of the impressions." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of next_page.py on an invented export: one page was seen 1600 times and clicked 14 times because its title leaves out two searched words." width="100%"></picture></p>
 
 </div>
 
@@ -23,23 +23,39 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
+<h3>The new title, written for you</h3>
+
+<img align="right" src="assets/row-1.svg" alt="The new title, written for you: quoted from the worked example" width="470">
+
+It uses the words people typed and only what the page keeps. You see old and new side by side.
+
+<br clear="all">
+
+<h3>Two pages, one search</h3>
+
+<img align="right" src="assets/row-2.svg" alt="Two pages, one search: a captured run" width="470">
+
+It shows when two of your own pages share the views of one search, so you can choose which one keeps it.
+
+<br clear="all">
+
+<h3>What keeps a page out of search</h3>
+
+<img align="right" src="assets/row-3.svg" alt="What keeps a page out of search: quoted from the worked example" width="470">
+
+The weekly check names each page with a redirect, a noindex or a robots.txt line in its way.
+
+<br clear="all">
+
 <h3>Descriptions that are too short</h3>
 
-<img align="right" src="assets/row-1.svg" alt="Descriptions that are too short: a captured run" width="470">
+<img align="right" src="assets/row-4.svg" alt="Descriptions that are too short: a captured run" width="470">
 
-It checks the title, SEO title and description lengths of every Markdown file and names the file that is out of range.
-
-<br clear="all">
-
-<h3>A weekly check with a hand-back</h3>
-
-<img align="right" src="assets/row-2.svg" alt="A weekly check with a hand-back: quoted from the worked example" width="470">
-
-Each finding is listed with its page, and the raw files are saved so every number can be traced.
+It checks the title and description lengths of every Markdown file and names the file that is out of range.
 
 <br clear="all">
 
-**What it won't do:** fixes beyond metadata (use the [SEO Implementation Engineer Agent](https://github.com/bhaweshtibrewal/seo-implementation-engineer-agent)) or SEO strategy (use the [Head of SEO Agent](https://github.com/bhaweshtibrewal/head-of-seo-agent)).
+**What it won't do:** larger building work on templates or structured data (use the [SEO Implementation Engineer Agent](https://github.com/bhaweshtibrewal/seo-implementation-engineer-agent)) or the plan for a whole year (use the [Head of SEO Agent](https://github.com/bhaweshtibrewal/head-of-seo-agent)).
 
 <details>
 <summary><b>Everything it does, in full</b></summary>
@@ -84,7 +100,7 @@ wrapped. To repeat them:
 ```bash
 git clone https://github.com/bhaweshtibrewal/seo-specialist-agent
 cd seo-specialist-agent/examples
-python3 ../skills/seo-specialist-agent/scripts/next_page.py Queries.csv --pages pages.tsv --brand harborline
+python3 ../skills/seo-specialist-agent/scripts/next_page.py Queries.csv --pages pages.tsv --brand harborline | head -6
 python3 ../skills/seo-specialist-agent/scripts/search_jobs.py cannibal --csv query-page.csv
 python3 ../skills/seo-specialist-agent/scripts/seo_check.py frontmatter content/
 ```
