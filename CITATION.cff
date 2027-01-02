@@ -2,15 +2,15 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 type: software
 title: "SEO Specialist Agent"
-abstract: "SEO Specialist Agent: AI SEO agent for technical audits. It runs repeatable SEO checks: weekly technical check, monthly fixed-question AI-answer run, listing rechecks, console reads, per-publish checks and small metadata fixes. Works in Claude Code and any agent that reads AGENTS.md. Free and open source under Apache-2.0."
+abstract: "SEO Specialist Agent: AI SEO agent for technical audits. It runs repeatable SEO checks: weekly technical check, monthly fixed-question AI-answer run, listing rechecks, console reads, per-publish checks and small metadata fixes. Works in any AI assistant or agent that loads Agent Skills or reads AGENTS.md. Free and open source under Apache-2.0."
 authors:
   - given-names: "Bhawesh"
     family-names: "Tibrewal"
 repository-code: "https://github.com/bhaweshtibrewal/seo-specialist-agent"
 url: "https://github.com/bhaweshtibrewal/ai-agents"
 license: Apache-2.0
-version: "0.5.2"
-date-released: 2027-01-01
+version: "0.5.3"
+date-released: 2027-01-02
 keywords:
   - "AI SEO agent for technical audits"
   - "technical SEO audit"
@@ -18,12 +18,7 @@ keywords:
   - "llms.txt check"
   - "structured data check"
   - "sitemap and robots.txt check"
-  - "Claude Code skill for SEO"
+  - "AI agent skill for SEO"
   - "AI agent skill"
   - "Agent Skills format"
-  - "Claude skill"
-  - "Claude Code skill"
-  - "ChatGPT skill"
-  - "Gemini skill"
-  - "Codex skill"
   - "AGENTS.md"
