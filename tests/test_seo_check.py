@@ -72,6 +72,9 @@ def test_gzip_sitemap_is_unpacked_and_capped():
     xml = b'<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://x.example/a</loc></url></urlset>'
     assert sc.parse_sitemap(sc.body_text(gzip.compress(xml), {})) == ("urlset", ["https://x.example/a"])
     assert "café" in sc.body_text("café".encode("latin-1"), {"content-type": "text/html; charset=ISO-8859-1"})
+    for odd in ("punycode", "idna", "utf-7", "unicode_escape", "raw_unicode_escape", "rot13", "nonsense"):
+        assert sc.body_text(b"caf\xc3\xa9 \\u0041", {"content-type": "text/html; charset=" + odd}) == "café \\u0041", odd
+    assert sc.web_charset("Windows-1252") == "cp1252" and sc.web_charset("latin1") == "iso8859-1"
     try:
         sc.body_text(gzip.compress(b"a" * 5000), {}, limit=1000)
         raise AssertionError("no limit")

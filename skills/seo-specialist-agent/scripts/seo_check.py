@@ -19,6 +19,7 @@ It sends an honest user agent and never pretends to be a search engine crawler. 
 Exit 2 when nothing was checked: a missing path, no front matter, no page URL.
 """
 import argparse
+import codecs
 import datetime
 import http.client
 import ipaddress
@@ -148,10 +149,21 @@ def body_text(raw, headers, limit=50_000_000):
             raise Refused(f"not read, larger than {limit // 1_000_000} MB unpacked")
         raw = out
     code = re.search(r"charset=[\"']?([\w.:-]+)", (headers or {}).get("content-type", ""), re.I)
+    return raw.decode(web_charset(code.group(1) if code else ""), "replace")
+
+
+# Charsets a web page may name. Anything else (punycode, idna, utf-7, unicode_escape and the like) is read as UTF-8,
+# so a site can not pick a slow or odd decoder for this script.
+WEB_CHARSETS = {"utf-8", "ascii", "utf-16", "utf-16-le", "utf-16-be", "shift_jis", "euc_jp", "gb18030", "gb2312", "gbk",
+                "big5", "euc_kr", "koi8-r", "koi8-u"} | {f"iso8859-{n}" for n in range(1, 17)} | {f"cp{n}" for n in range(1250, 1259)}
+
+
+def web_charset(name):
     try:
-        return raw.decode(code.group(1) if code else "utf-8", "replace")
-    except LookupError:
-        return raw.decode("utf-8", "replace")
+        found = codecs.lookup(name).name
+    except (LookupError, TypeError, ValueError):
+        return "utf-8"
+    return found if found in WEB_CHARSETS else "utf-8"
 
 
 def fetch(url, timeout=15, named=None):
@@ -314,7 +326,7 @@ def run_site(base, fetcher, out=None, max_urls=50):
     s, _, robots = fetcher(base + "/robots.txt")
     why, robots = _state(s, robots), (robots or "")[:2_000_000] if s == 200 else ""
     if raw:
-        (raw / "robots.txt").write_text(robots or "", encoding="utf-8")
+        (raw / "robots.txt").write_text(robots or "", encoding="utf-8", errors="replace")
     if s != 200:
         findings.append(f"robots.txt: {why}")
     rules = {c: robots_rules(robots or "", c) if s == 200 else [] for c in CRAWLERS}
@@ -332,7 +344,7 @@ def run_site(base, fetcher, out=None, max_urls=50):
         seen.add(sm)
         st, _, body = fetcher(sm)
         if raw:
-            (raw / f"sitemap-{len(seen):02d}.xml").write_text(body if st == 200 else "", encoding="utf-8")
+            (raw / f"sitemap-{len(seen):02d}.xml").write_text(body if st == 200 else "", encoding="utf-8", errors="replace")
         if st != 200:
             findings.append(f"sitemap {sm}: {_state(st, body)}")
             continue

@@ -1,7 +1,7 @@
 {
   "name": "seo-specialist-agent",
   "description": "Use when a small site needs its weekly search work: a technical SEO check (sitemap, robots.txt, redirects, noindex, canonicals, duplicate titles), what changed since last week, a Search Console export nobody reads, a page that is seen but not clicked, two pages that compete for one search, the check of a new article, duplicate meta descriptions or an IndexNow ping. Picks the one page worth an hour: it compares each query with your own other results at the same position, shows about how many clicks are missed and which searched words the title leaves out, then writes the new title. Not for larger building work on templates or structured data (use seo-implementation-engineer-agent) or the plan for a whole year (use head-of-seo-agent).",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "author": {
     "name": "Bhawesh Tibrewal"
   },

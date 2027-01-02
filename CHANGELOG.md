@@ -2,6 +2,12 @@
 
 All notable changes to SEO Specialist Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.5
+
+Script fix only, with a test that failed before and passes now.
+
+- The site check reads a page in the charset the server names only when it is a normal web charset. Any other name is read as UTF-8, so a site can not choose an odd decoder. Saved copies of robots.txt and sitemaps never stop the run on a character that does not fit.
+
 ## v0.5.4
 
 Script fixes only. Each has a test that failed before and passes now.
