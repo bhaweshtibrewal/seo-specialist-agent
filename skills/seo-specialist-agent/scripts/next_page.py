@@ -11,6 +11,7 @@ It compares your queries only with YOUR OWN other queries at the same height, ne
   TITLE     people see you and click clearly less than on your other results at that position. Work on title and description
   CONTENT   position 11 to 20: page two. Work on the text of the page
 "Clearly less" means more than chance explains (two times the square root of the expected clicks). It reads files only, no network.
+--brand: names to leave out, a comma between two names ("harborline, harbor line"). Each name counts only as whole words.
 It does not see: queries the console hides, what else stands on the results page (answers, maps, ads) or whether the visitor buys.
 Exit 0: something found. Exit 1: nothing worth it or too little data. Exit 2: nothing was read.
 """
@@ -101,8 +102,8 @@ def judge(rows, least):
             return clicks / seen if seen >= ENOUGH[0] and clicks >= ENOUGH[1] else None
         if b == BANDS[3]:
             own = rate(BANDS[1:3])
-            if own:
-                found.append({**r, "kind": "CONTENT", "miss": max(0, r["seen"] * own - r["clicks"]), "own": own})
+            if own and r["seen"] * own > r["clicks"]:
+                found.append({**r, "kind": "CONTENT", "miss": r["seen"] * own - r["clicks"], "own": own})
             continue
         own = rate((b,))
         if own is None:
@@ -124,17 +125,19 @@ def main(argv=None):
     rows, bad = read(args.export)
     if not rows:
         die(f"{args.export} has no row that could be read")
-    pages = {}
+    pages, state = {}, {}
     if args.pages:
         try:
             lines = seo_check.read_text(args.pages).split("\n")
         except (OSError, UnicodeError) as err:
             die(f"{args.pages} could not be read: {type(err).__name__}")
-        pages = {c[0]: c[3] for c in (ln.split("\t") for ln in lines[1:]) if len(c) > 3 and c[1] == "200"}
+        cells = [c for c in (ln.split("\t") for ln in lines[1:]) if len(c) > 3]
+        pages = {c[0]: c[3] for c in cells if c[1] == "200"}
+        state = {c[0]: (f"status {c[1]}" if c[1] != "200" else "noindex" if len(c) > 6 and c[6] else "") for c in cells}
         if not pages:
             die(f"{args.pages} holds no page. Is it the pages.tsv of seo_check.py site?")
-    brand = [w for w in re.split(r"[\s,]+", args.brand.lower()) if w]
-    plain = [r for r in rows if not any(w in r["query"] for w in brand)]
+    brand = [re.compile(r"(?<![^\W_])" + r"\s+".join(map(re.escape, n.split())) + r"(?![^\W_])") for n in args.brand.lower().split(",") if n.strip()]
+    plain = [r for r in rows if not any(b.search(r["query"]) for b in brand)]
     found = judge(plain, args.min_impressions)
     groups = {}
     for f in found:
@@ -150,9 +153,13 @@ def main(argv=None):
     print(f"{len(rows)} queries read, {len(rows) - len(plain)} with your name left out" + (f", NOT READ: lines {', '.join(map(str, bad[:8]))}" if bad else ""))
     if not brand:
         print("No --brand given: searches for your own name lift the numbers of the others")
+    if found and not any(f["kind"] == "TITLE" for f in found):
+        print("No query is clearly below your own rate at the same position. Only page two below: work on text, not titles")
     for n, g in enumerate(order[:args.top], 1):
         part = sorted(groups[g], key=lambda f: -f["miss"])
         print(f"\n{n}. {g}{part[0]['how']}: about {sum(f['miss'] for f in part):.0f} clicks missed in this period")
+        if state.get(g):
+            print(f"   FIRST: this page answered {state[g]}. Fix that before any title")
         title = pages.get(g)
         if title:
             print(f"   title now: {title}")

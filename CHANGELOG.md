@@ -2,6 +2,20 @@
 
 All notable changes to SEO Specialist Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.4
+
+Script fixes only. Each has a test that failed before and passes now.
+
+- Fixed: `next_page.py --brand` matched inside other words, so `--brand wind` also left out "windows dock app". A name now counts only
+  as whole words. Two names are split by a comma ("harborline, harbor line").
+- Fixed: `next_page.py` listed a page-two query even when it already had more clicks than your own rate would bring.
+- New: `next_page.py` says first when the page of a group answered noindex or an error in `pages.tsv`, and says when no query is below
+  your own rate at the same position.
+- Fixed: `seo_check.py frontmatter` did not flag a file with no title at all. It now shows `no-title`.
+- Fixed: `seo_check.py` could not read a gzip sitemap (`sitemap.xml.gz`). It unpacks it up to 50 MB and reads the charset the server names.
+- Fixed: `search_jobs.py cannibal` read only English column names. It now reads the German, French, Spanish, Italian, Portuguese and
+  Dutch console export too, like `next_page.py`.
+
 ## v0.5.3
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.

@@ -231,8 +231,13 @@ def run_indexnow(a):
     return 0
 
 
-COLUMNS = {"query": ("query", "queries", "top queries", "search query"), "page": ("page", "pages", "top pages", "url", "landing page"),
-           "impressions": ("impressions",), "clicks": ("clicks",)}
+# Also the German, French, Spanish, Italian, Portuguese and Dutch console, as in next_page.py.
+COLUMNS = {"query": ("query", "queries", "top queries", "search query", "häufigste suchanfragen", "suchanfrage", "requêtes les plus fréquentes",
+                     "requête", "consultas principales", "consulta", "query principali", "principais consultas", "populairste zoekopdrachten",
+                     "zoekopdracht"),
+           "page": ("page", "pages", "top pages", "url", "landing page", "seite", "página", "pagina"),
+           "impressions": ("impressions", "impressionen", "impresiones", "impressioni", "impressões", "vertoningen"),
+           "clicks": ("clicks", "klicks", "clics", "clic", "cliques", "klikken")}
 
 
 def number(text):

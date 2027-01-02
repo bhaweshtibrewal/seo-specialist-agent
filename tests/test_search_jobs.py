@@ -81,3 +81,11 @@ def test_scripts_run_with_no_crew_folder():
             assert r.returncode == 0, (s.name, r.stderr)
         assert not os.path.exists(".crew")
     _in_empty_dir(body)
+
+
+def test_cannibal_reads_a_german_export():
+    with tempfile.TemporaryDirectory() as d:
+        p = pathlib.Path(d, "q.csv")
+        p.write_text("Häufigste Suchanfragen;Seite;Klicks;Impressionen\nrampe planen;/a;10;400\nrampe planen;/b;3;300\n", encoding="utf-8-sig")
+        rows, bad = sj.read_rows(p)
+    assert not bad and [q for q, _, _ in sj.cannibal(rows, 0.2, 50)] == ["rampe planen"]

@@ -30,6 +30,7 @@ import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+import zlib
 from html.parser import HTMLParser
 
 UA = "seo-check/1.0 (+https://github.com/bhaweshtibrewal/seo-specialist-agent)"
@@ -135,12 +136,31 @@ def _headers(items):
     return out
 
 
+def body_text(raw, headers, limit=50_000_000):
+    """The answer as text. A gzip file (a sitemap.xml.gz) is unpacked, at most limit bytes. The charset of the header counts."""
+    if raw[:2] == b"\x1f\x8b":
+        z = zlib.decompressobj(wbits=31)
+        try:
+            out = z.decompress(raw, limit)
+        except zlib.error as e:
+            raise Refused(f"not read, a broken gzip file ({e})") from None
+        if z.unconsumed_tail:
+            raise Refused(f"not read, larger than {limit // 1_000_000} MB unpacked")
+        raw = out
+    code = re.search(r"charset=[\"']?([\w.:-]+)", (headers or {}).get("content-type", ""), re.I)
+    try:
+        return raw.decode(code.group(1) if code else "utf-8", "replace")
+    except LookupError:
+        return raw.decode("utf-8", "replace")
+
+
 def fetch(url, timeout=15, named=None):
     """One request, no redirect following. Returns (status, headers, body). Network errors: (None, {}, reason).
     An address that is not opened: ("not opened", {}, reason)."""
     try:
         status, headers, raw = safe_get(url, named or url, UA, timeout, hops=0)
-        return status, _headers(headers), raw.decode("utf-8", "replace") if status == 200 else ""
+        headers = _headers(headers)
+        return status, headers, body_text(raw, headers) if status == 200 else ""
     except Refused as e:
         return "not opened", {}, str(e)
     except Exception as e:  # noqa: BLE001 - the reason is the evidence
@@ -455,7 +475,7 @@ def run_frontmatter(root, title_max=70, seo_title_max=60, desc_min=61, desc_max=
             continue
         read += 1
         t, s, d = fm.get("title", ""), fm.get("seoTitle", ""), fm.get("description", "")
-        flags = [f for f, b in [(f"title>{title_max}", len(t) > title_max), (f"seoTitle>{seo_title_max}", len(s) > seo_title_max),
+        flags = [f for f, b in [("no-title", not (t or s).strip()), (f"title>{title_max}", len(t) > title_max), (f"seoTitle>{seo_title_max}", len(s) > seo_title_max),
                                 (f"desc<{desc_min}", len(d) < desc_min), (f"desc>{desc_max}", len(d) > desc_max)] if b]
         if flags:
             bad.append((str(p), len(t), len(s), len(d), " ".join(flags)))

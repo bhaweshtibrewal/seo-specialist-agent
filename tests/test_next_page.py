@@ -89,3 +89,25 @@ def test_previous_run_is_kept_and_must_exist():
         assert run("site", "https://x.example", "--out", d, "--previous", d, mod=sc)[0] == 2
         code, text = run("site", "https://x.example", "--out", d + "/new", "--previous", d, mod=sc)
         assert code == 2 and "not an earlier run" in text
+
+
+def test_brand_counts_only_as_whole_words():
+    head = "query,clicks,impressions,position\n"
+    body = head + "windows dock app,2,1600,5\ncold store booking,66,1200,5\ntruck booking app,38,700,5\n"
+    code, text = text_run(body, "--brand", "wind")
+    assert "0 with your name left out" in text and "'windows dock app'" in text, text
+    code, text = text_run(body + "harbor line,90,300,1\n", "--brand", "harborline, harbor line")
+    assert "1 with your name left out" in text, text
+
+
+def test_noindex_comes_first_and_page_two_alone_is_named():
+    with tempfile.TemporaryDirectory() as d:
+        tsv = pathlib.Path(d, "pages.tsv")
+        tsv.write_text(pathlib.Path(ROOT / "examples/pages.tsv").read_text().replace(
+            "https://www.harborline.example/blog/truck-wait\t200\t\tWhy trucks wait at your gate | Harborline\tx\t\t",
+            "https://www.harborline.example/blog/truck-wait\t200\t\tWhy trucks wait at your gate | Harborline\tx\t\tnoindex"))
+        code, text = run(ROOT / "examples/Queries.csv", "--pages", tsv, "--brand", "harborline")
+    part = text.split("truck-wait", 1)[1].split("\n3.", 1)[0]
+    assert "FIRST: this page answered noindex" in part, text
+    code, text = text_run("query,clicks,impressions,position\nx y z,1,900,14\na b,40,800,5\nc d,30,700,7\n")
+    assert code == 0 and "No query is clearly below your own rate" in text and "TITLE" not in text, text

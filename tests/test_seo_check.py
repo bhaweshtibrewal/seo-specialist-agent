@@ -58,3 +58,22 @@ def test_front_matter_body_with_dashes():
         (pathlib.Path(d) / "a.md").write_text(txt)
         bad = sc.run_frontmatter(d)
         assert len(bad) == 1 and "desc<61" in bad[0][4]
+
+
+def test_front_matter_without_a_title_is_flagged():
+    with tempfile.TemporaryDirectory() as d:
+        (pathlib.Path(d) / "a.md").write_text("---\ndescription: " + "a long enough description of the page " * 3 + "\n---\nBody\n")
+        bad = sc.run_frontmatter(d)
+        assert len(bad) == 1 and "no-title" in bad[0][4], bad
+
+
+def test_gzip_sitemap_is_unpacked_and_capped():
+    import gzip
+    xml = b'<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://x.example/a</loc></url></urlset>'
+    assert sc.parse_sitemap(sc.body_text(gzip.compress(xml), {})) == ("urlset", ["https://x.example/a"])
+    assert "café" in sc.body_text("café".encode("latin-1"), {"content-type": "text/html; charset=ISO-8859-1"})
+    try:
+        sc.body_text(gzip.compress(b"a" * 5000), {}, limit=1000)
+        raise AssertionError("no limit")
+    except sc.Refused as e:
+        assert "unpacked" in str(e)
